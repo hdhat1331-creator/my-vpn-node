@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>Channel Hub</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo">CH</span><div><h1>Channel Hub</h1><small>مرکز پیام‌های کانال‌ها</small></div></div>
+    <button id="refresh" class="refresh">↻ بروزرسانی</button>
+  </header>
+  <main>
+    <section class="search-wrap">
+      <input id="search" type="search" placeholder="جست‌وجو در متن پیام‌ها...">
+    </section>
+    <nav id="tabs" class="tabs"><button class="active" data-channel="">همه</button></nav>
+    <div class="status" id="status">در حال دریافت پیام‌ها...</div>
+    <section id="posts" class="posts"></section>
+    <button id="more" class="more" hidden>نمایش پیام‌های بیشتر</button>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
