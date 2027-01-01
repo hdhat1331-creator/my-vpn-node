@@ -344,66 +344,64 @@ export default {
     if (u.pathname === "/api/media") {
       const target = u.searchParams.get("url");
 
-      let p;
-      try {
-        p = new URL(target);
-      } catch {
-        return new Response("Bad URL", {
-          status: 400,
-          headers: CORS
-        });
+      const isAllowed = value => {
+        try {
+          const p = new URL(value);
+          const host = p.hostname.toLowerCase();
+          return p.protocol === "https:" && (
+            host === "telegram.org" || host.endsWith(".telegram.org") ||
+            host === "telegram-cdn.org" || host.endsWith(".telegram-cdn.org") ||
+            host === "telesco.pe" || host.endsWith(".telesco.pe")
+          );
+        } catch {
+          return false;
+        }
+      };
+
+      if (!isAllowed(target)) {
+        return new Response("Media URL not allowed", { status: 403, headers: CORS });
       }
 
-      const host = p.hostname.toLowerCase();
-
-      if (
-        p.protocol !== "https:" ||
-        !(host.endsWith("telegram.org") || host.endsWith("telesco.pe"))
-      ) {
-        return new Response("Host not allowed", {
-          status: 403,
-          headers: CORS
+      // Validate every redirect so this endpoint cannot become an open proxy.
+      let currentUrl = target;
+      let r;
+      for (let i = 0; i < 4; i++) {
+        r = await fetch(currentUrl, {
+          headers: { "user-agent": "Mozilla/5.0 (compatible; ChannelHub/1.4)" },
+          redirect: "manual"
         });
+        if (![301, 302, 303, 307, 308].includes(r.status)) break;
+        const location = r.headers.get("location");
+        if (!location) break;
+        const nextUrl = new URL(location, currentUrl).toString();
+        if (!isAllowed(nextUrl)) {
+          return new Response("Redirect host not allowed", { status: 403, headers: CORS });
+        }
+        currentUrl = nextUrl;
       }
 
-      const r = await fetch(p, {
-        headers: { "user-agent": "Mozilla/5.0" }
-      });
-
-      if (!r.ok) {
-        return new Response("Media unavailable", {
-          status: 502,
-          headers: CORS
-        });
+      if (!r || !r.ok) {
+        return new Response("Media unavailable", { status: 502, headers: CORS });
       }
 
-      const type =
-        r.headers.get("content-type") || "application/octet-stream";
-
-      if (
-        !(
-          type.startsWith("image/") ||
-          type.startsWith("video/") ||
-          type.startsWith("audio/") ||
-          type === "application/octet-stream" ||
-          type === "application/pdf"
-        )
-      ) {
-        return new Response("Unsupported media", {
-          status: 415,
-          headers: CORS
-        });
+      const type = (r.headers.get("content-type") || "application/octet-stream")
+        .split(";")[0].trim().toLowerCase();
+      if (!(type.startsWith("image/") || type.startsWith("video/") ||
+            type.startsWith("audio/") || type === "application/octet-stream" ||
+            type === "application/pdf")) {
+        return new Response("Unsupported media", { status: 415, headers: CORS });
       }
 
-      const filename = encodeURIComponent(
-        u.searchParams.get("name") || "channel-hub-media"
-      );
+      const requestedName = (u.searchParams.get("name") || "channel-hub-media")
+        .replace(/[\\/:*?"<>|\r\n]/g, "_").slice(0, 150);
+      const asciiName = requestedName.replace(/[^\x20-\x7E]/g, "_") || "channel-hub-media";
+      const disposition = u.searchParams.get("download") === "1" ? "attachment" : "inline";
 
       return new Response(r.body, {
         headers: {
           ...CORS,
           "content-type": type,
-          "content-disposition": `attachment; filename="${filename}"`,
+          "content-disposition": `${disposition}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(requestedName)}`,
           "cache-control": "public,max-age=1800",
           "x-content-type-options": "nosniff"
         }
