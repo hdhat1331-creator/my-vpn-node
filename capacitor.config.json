@@ -1,0 +1,8 @@
+{
+  "appId": "com.channelhub.app",
+  "appName": "Channel Hub",
+  "webDir": "public",
+  "server": {
+    "androidScheme": "https"
+  }
+}

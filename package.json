@@ -1,0 +1,12 @@
+{
+  "name": "channel-hub-android",
+  "version": "1.0.1",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^6.2.1",
+    "@capacitor/core": "^6.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.1"
+  }
+}
